@@ -25,7 +25,7 @@
 ### 1. 克隆仓库（或直接下载代码）
 
 ```bash
-git clone https://github.com/yourusername/resume-qa-agent.git
+git clone https://github.com/hrx1129/Resume-Q-A-Agent.git
 cd resume-qa-agent
 ```
 
