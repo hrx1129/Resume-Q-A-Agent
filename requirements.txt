@@ -1,0 +1,12 @@
+langchain>=0.1.0
+langchain-community>=0.0.10
+langchain-ollama>=0.1.0
+langchain-text-splitters>=0.0.1
+chromadb>=0.4.22
+pymupdf>=1.23.0
+python-dotenv>=1.0.0
+# 可以移除 langchain-community 中的旧依赖，但通常保留也没问题
+# 如果使用 HuggingFace Embeddings，需要安装：
+# sentence-transformers
+# torch
+# 注意：本地 Ollama 需要单独安装并运行服务
