@@ -1,0 +1,10 @@
+version: '3.8'
+
+services:
+  api:
+    volumes:
+      # 挂载代码目录，实现热重载
+      - .:/app
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8888 --reload
+    environment:
+      - PYTHONPATH=/app

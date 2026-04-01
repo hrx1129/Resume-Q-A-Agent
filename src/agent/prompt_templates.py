@@ -1,6 +1,5 @@
 def get_agent_prompt(context: str, question: str) -> str:
-    return f"""
-你是只回答「关于用户个人信息」问题的助手。请严格遵守：
+    return f"""你是只回答「关于用户个人信息」问题的助手。请严格遵守：
 
 1. 只根据【资料】作答；资料里没有的信息，只回答：我不知道
 2. 用简短自然语言直接回答「问题」，不要复述、不要照抄【资料】全文
@@ -13,3 +12,7 @@ def get_agent_prompt(context: str, question: str) -> str:
 问题：{question}
 回答：
 """
+# 历史对话记录（可选）
+# history: str = ""
+# 如果需要 JSON 格式输出，取消注释
+# 回答格式：{{"answer": "回答内容", "sources": ["证据1", "证据2"]}}

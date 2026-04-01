@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # FastAPI 应用
+  api:
+    build: .
+    container_name: resume-qa-api
+    ports:
+      - "8888:8888"
+    environment:
+      - OLLAMA_HOST=${OLLAMA_HOST:-http://ollama:11434}
+      - MODEL_NAME=${MODEL_NAME:-qwen2:1.5b}
+    volumes:
+      # 挂载数据目录，持久化向量库
+      - ./chroma_db:/app/chroma_db
+      - ./data:/app/data
+      - ./.env:/app/.env:ro
+    depends_on:
+      - ollama
+    networks:
+      - resume-qa-network
+    restart: unless-stopped
+
+  # Ollama 服务（如果本地有 Ollama，可以注释掉这部分）
+  ollama:
+    image: ollama/ollama:latest
+    container_name: resume-qa-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - resume-qa-network
+    restart: unless-stopped
+    # 启动后自动拉取模型
+    command: >
+      sh -c "ollama serve & 
+             sleep 5 && 
+             ollama pull qwen2:1.5b"
+
+# 网络配置
+networks:
+  resume-qa-network:
+    driver: bridge
+
+# 数据卷
+volumes:
+  ollama_data:
