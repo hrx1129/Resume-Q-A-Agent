@@ -1,157 +1,185 @@
 # 简历问答 Agent
 
-一个基于 RAG（检索增强生成）的智能问答助手，能够根据个人简历和知识库，回答关于你的个人信息、技能、经历等相关问题。使用本地部署的 Ollama 模型，保护隐私，无需联网（除首次下载模型外）。
+基于 RAG（检索增强生成）的本地智能问答助手，使用 Ollama 运行大模型和嵌入模型，根据个人简历回答技能、经历等问题，保护隐私，无需联网。支持 **Web 界面**、**REST API**、**Docker 容器化部署**，并内置性能监控与日志系统。
 
-## 特性
+## ✨ 特性
 
-- 📄 **PDF 简历支持**：自动加载 PDF 简历，清洗文本中的字间空格、数字拆分等问题
-- 🧠 **本地向量检索**：基于 Chroma 持久化向量库，检索速度快，无需重复构建
-- 🔒 **隐私保护**：所有模型运行在本地，无需上传数据到云端
-- 🛠 **模块化设计**：结构清晰，易于扩展（可方便地加入重排序、Web 界面等）
-- 💬 **命令行交互**：简单易用的交互式问答
+- 📄 **PDF 简历支持**：自动加载 PDF，智能清洗字间空格、数字拆分等文本噪音。
+- 🧠 **本地向量检索**：基于 Chroma 持久化向量库，支持检索优化与缓存。
+- 🔒 **隐私保护**：所有模型与数据均运行在本地，不依赖外部 API。
+- 🛠 **模块化设计**：结构清晰，易于扩展（重排序、混合检索等）。
+- 🌐 **多种交互方式**：
+  - 命令行交互（CLI）
+  - Gradio Web 聊天界面
+  - REST API 服务（FastAPI）
+- 🐳 **Docker 支持**：一键启动完整服务，无需手动配置 Python 环境。
+- 📊 **性能监控**：记录各环节耗时（检索、LLM 生成），便于优化。
+- 📝 **日志系统**：统一日志输出，支持文件与控制台。
 
-## 环境要求
+## 📦 环境要求
 
-- Python 3.9 或更高版本
-- [Ollama](https://ollama.ai/) 已安装并运行
-- 已拉取以下 Ollama 模型：
+- Python 3.9+ （本地运行方式）
+- [Ollama](https://ollama.ai/) 已安装并运行，且已拉取模型：
   ```bash
   ollama pull qwen2:1.5b
   ollama pull nomic-embed-text
   ```
+- （可选）Docker 与 Docker Compose（容器化部署方式）
 
-## 安装与配置
+## 🚀 快速开始
 
-### 1. 克隆仓库（或直接下载代码）
+### 方式一：本地运行
 
-```bash
-git clone https://github.com/hrx1129/Resume-Q-A-Agent.git
-cd resume-qa-agent
-```
+1. **克隆仓库**
+   ```bash
+   git clone https://github.com/hrx1129/Resume-Q-A-Agent.git
+   cd Resume-Q-A-Agent
+   ```
 
-### 2. 创建虚拟环境（推荐）
+2. **创建虚拟环境并安装依赖**
+   ```bash
+   python -m venv venv
+   # Windows
+   venv\Scripts\activate
+   # Linux/Mac
+   source venv/bin/activate
+   pip install -r requirements.txt
+   ```
 
-```bash
-python -m venv venv
-# Windows
-venv\Scripts\activate
-# Linux/Mac
-source venv/bin/activate
-```
+3. **配置个人信息与简历**
+   - 复制 `.env.example` 为 `.env`，修改 `RESUME_PATH` 指向你的简历 PDF。
+   - 编辑 `data/my_info.txt`，填入你的姓名、学校、技能等信息。
 
-### 3. 安装依赖
+4. **运行**
+   - **命令行交互**：`python src/main.py`
+   - **Gradio Web 界面**：`python src/web/gradio_app.py`
+   - **API 服务**：`python src/api/main.py`（默认端口 8000，访问 `http://localhost:8000/docs` 查看交互文档）
 
-```bash
-pip install -r requirements.txt
-```
+### 方式二：Docker 部署（推荐）
 
-### 4. 配置环境变量
+1. **确保已安装 Docker 与 Docker Compose**
+2. **准备配置文件**
+   - 修改 `.env` 中的路径（使用容器内路径，如 `/app/data/resume.pdf`）
+   - 将简历 PDF 放入 `data/` 目录
+3. **构建并启动**
+   ```bash
+   docker-compose up -d
+   ```
+4. **访问服务**
+   - Gradio 界面：`http://localhost:7860`
+   - API 文档：`http://localhost:8000/docs`
+5. **停止服务**：`docker-compose down` 或使用 `stop.bat`
 
-复制 `.env.example` 为 `.env`，并修改其中的配置：
+> Windows 用户也可直接双击 `run.bat` 启动（需已配置好 Python 环境与 Ollama）。
 
-```bash
-cp .env.example .env
-```
+## 📡 API 使用示例
 
-编辑 `.env`，至少修改 `RESUME_PATH` 为你的简历文件路径（可以是绝对路径或相对于项目根目录的路径）。
-
-### 5. 放置简历文件
-
-将你的简历 PDF 文件放在 `data/` 目录下（或任何你指定的路径），并确保 `.env` 中的 `RESUME_PATH` 指向该文件。
-
-### 6. 配置个人信息
-
-编辑 `data/my_info.txt` 文件，将示例内容替换为你自己的个人信息（如姓名、学校、技能、求职方向等）。格式自由，但建议每行一个信息。
-
-> **注意**：首次运行时会自动构建向量库，并将分割后的文档存入 `chroma_db/` 目录。如果更换了嵌入模型，需要删除该目录后重新运行。
-
-## 使用方式
-
-### 命令行交互
-
-```bash
-python src/main.py
-```
-
-输入问题，例如：
-```
-请输入问题：xxx的专业是什么？
-最终回答：xxx的专业是xxx。
-```
-
-输入 `exit` 或 `quit` 退出程序。
-
-### Gradio Web 界面
-
-如果你希望有 Web 界面，可以运行：
+启动 API 服务后，可通过 HTTP 请求调用问答接口：
 
 ```bash
-python src/web/gradio_app.py
+curl -X POST "http://localhost:8000/ask" \
+  -H "Content-Type: application/json" \
+  -d '{"question": "你的专业是什么？"}'
 ```
 
-然后在浏览器中打开显示的地址即可对话。（注：当前 `gradio_app.py` 为占位文件，需要自行实现或使用后续版本。）
+返回示例：
+```json
+{
+  "answer": "我的专业是人工智能。",
+  "processing_time": 3.21
+}
+```
 
-## 配置说明
+详细接口定义请访问 `http://localhost:8000/docs`。
+
+## 📁 项目结构
+
+```
+Resume-Q-A-Agent/
+├── .env.example               # 环境变量模板
+├── .gitignore                 # Git 忽略规则
+├── docker-compose.yml         # Docker Compose 配置
+├── Dockerfile                 # Docker 镜像构建文件
+├── README.md                  # 项目说明
+├── requirements.txt           # Python 依赖
+├── run.bat / stop.bat         # Windows 快速启动/停止脚本
+├── data/                      # 存放简历与个人信息（用户提供）
+│   ├── example_resume.pdf
+│   └── my_info.txt
+├── src/
+│   ├── __init__.py
+│   ├── config.py              # 配置管理（加载 .env）
+│   ├── main.py                # 命令行入口
+│   ├── agent/                 # Agent 核心逻辑
+│   │   ├── rag_agent.py       # 问答主流程
+│   │   └── prompt_templates.py
+│   ├── retrieval/             # 检索与重排序
+│   │   ├── vector_store.py    # 向量库构建与检索器
+│   │   ├── optimized_retriever.py  # 优化版检索器（缓存/批处理）
+│   │   └── performance_monitor.py  # 性能监控
+│   ├── utils/                 # 工具模块
+│   │   ├── pdf_loader.py      # PDF 加载
+│   │   ├── text_cleaner.py    # 文本清洗
+│   │   ├── deduplication.py   # 文档去重
+│   │   ├── chunking.py        # 文档分块策略
+│   │   └── logger.py          # 日志配置
+│   ├── web/                   # Gradio Web 界面
+│   │   └── gradio_app.py
+│   └── api/                   # FastAPI 服务
+│       └── main.py
+├── chroma_db/                 # 向量库持久化（自动生成）
+├── logs/                      # 日志文件目录
+└── tests/                     # 单元测试
+```
+
+## ⚙️ 配置说明
 
 | 环境变量 | 说明 | 默认值 |
 |----------|------|--------|
 | `RESUME_PATH` | 简历 PDF 文件路径 | `data/example_resume.pdf` |
-| `CHROMA_DIR` | 向量库持久化目录 | `chroma_db` |
-| `LLM_MODEL` | 使用的 Ollama 大模型名称 | `qwen2:1.5b` |
-| `EMBEDDING_MODEL` | 使用的 Ollama 嵌入模型名称 | `nomic-embed-text` |
-| `USE_HF_EMBEDDINGS` | 是否使用 HuggingFace 嵌入（需联网） | `false` |
-| `USE_RERANK` | 是否启用重排序（预留功能） | `false` |
-| `TOPK` | 检索时返回的文档数量 | `4` |
+| `MY_INFO_PATH` | 个人信息文本路径 | `data/my_info.txt` |
+| `CHROMA_DIR` | 向量库目录 | `chroma_db` |
+| `LLM_MODEL` | Ollama 大模型名称 | `qwen2:1.5b` |
+| `EMBEDDING_MODEL` | Ollama 嵌入模型名称 | `nomic-embed-text` |
+| `TOPK` | 检索文档数量 | `4` |
+| `USE_RERANK` | 是否启用重排序（预留） | `false` |
+| `LOG_LEVEL` | 日志级别 | `INFO` |
 
-## 项目结构
+更多配置请参考 `.env.example`。
 
-```
-resume-qa-agent/
-├── .env.example          # 环境变量模板
-├── .gitignore            # Git 忽略规则
-├── LICENSE               # MIT 许可证
-├── README.md             # 本文件
-├── requirements.txt      # Python 依赖
-├── data/                 # 存放简历文件
-│   └── example_resume.pdf
-├── src/
-│   ├── __init__.py
-│   ├── config.py         # 配置加载
-│   ├── main.py           # 命令行入口
-│   ├── agent/            # Agent 核心
-│   │   ├── __init__.py
-│   │   ├── rag_agent.py  # 问答逻辑
-│   │   └── prompt_templates.py
-│   ├── retrieval/        # 检索模块
-│   │   ├── __init__.py
-│   │   └── vector_store.py
-│   ├── utils/            # 工具函数
-│   │   ├── __init__.py
-│   │   ├── pdf_loader.py
-│   │   ├── text_cleaner.py
-│   │   └── deduplication.py
-│   └── web/              # Web 界面（可选）
-│       ├── __init__.py
-│       └── gradio_app.py
-├── chroma_db/            # 向量库持久化（自动生成）
-└── tests/                # 单元测试（可选）
-```
+## 📊 性能监控
 
-## 注意事项
+系统会自动记录以下耗时并输出到日志：
+- 文档检索耗时
+- LLM 生成耗时
+- 总请求处理时间
 
-- **首次运行**：如果 `chroma_db` 目录为空，会自动构建向量库，耗时取决于简历大小和机器性能。
-- **更换嵌入模型**：如果更改 `EMBEDDING_MODEL` 或切换 `USE_HF_EMBEDDINGS`，需要删除 `chroma_db` 目录，否则检索结果会不准确。
-- **PDF 文本清洗**：部分 PDF 提取文本时可能出现乱码或错字，这是源文件问题，建议使用可复制的 PDF 或尝试其他 PDF 生成方式。
-- **隐私保护**：所有数据均在本地处理，不会上传到任何服务器。
+可通过 `performance_monitor.py` 查看历史统计。
 
-## 贡献指南
+## 🐛 常见问题
 
-欢迎提交 Issue 和 Pull Request！如果你想添加新功能（如重排序、支持更多文档格式），请先开 Issue 讨论。
+1. **Ollama 连接失败**  
+   确保 Ollama 服务已启动（`ollama serve`），且模型已拉取。
 
-## 许可证
+2. **首次启动向量库构建慢**  
+   正常现象，后续启动会直接加载已有索引。
+
+3. **Gradio 界面无法启动**  
+   检查是否安装了 `gradio`，或尝试升级：`pip install -U gradio`。
+
+4. **Docker 容器内无法连接 Ollama**  
+   - 若 Ollama 在宿主机运行，需在 `docker-compose.yml` 中设置 `extra_hosts` 或使用 `host.docker.internal`。
+   - 推荐将 Ollama 也容器化运行。
+
+## 🤝 贡献指南
+
+欢迎提交 Issue 和 Pull Request！新增功能前建议先开 Issue 讨论。
+
+## 📄 许可证
 
 本项目采用 [MIT 许可证](LICENSE)。
 
 ---
 
 **享受你的智能简历助手！** 🚀
+```
